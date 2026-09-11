@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated output
+_test_temp.wav
+batch_results.csv
+encoded_*.wav
+
+# Local-only files
+*.zip
+.claude/
+test.py
+DSP_CourseProject_*.pdf
+
+# Sample recordings containing personal names
+test1.wav
+test2.wav
