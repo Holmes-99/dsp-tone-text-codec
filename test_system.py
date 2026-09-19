@@ -1,26 +1,24 @@
-"""
-DSP Project - Summer 2026
-Test Script: automated roundtrip accuracy for both decoder methods.
-Run this before submission to verify everything works.
-"""
 
-import numpy as np, os
+import numpy as np
+import os
+
 from encoding_table import N_SAMPLES
 from encoder import encode_string, save_wav
 from decoder import fft_decode, filter_bank_decode, compute_accuracy, load_wav
 
 TMP = "_test_temp.wav"
 
+
 def run_test(label, s):
     waveform = encode_string(s)
     save_wav(waveform, TMP)
     wav = load_wav(TMP)
     d_fft = fft_decode(wav)
-    d_fb  = filter_bank_decode(wav)
+    d_fb = filter_bank_decode(wav)
     acc_fft = compute_accuracy(d_fft, s)
-    acc_fb  = compute_accuracy(d_fb,  s)
+    acc_fb = compute_accuracy(d_fb, s)
     ok_fft = "PASS" if d_fft == s else f'got "{d_fft}"'
-    ok_fb  = "PASS" if d_fb  == s else f'got "{d_fb}"'
+    ok_fb = "PASS" if d_fb == s else f'got "{d_fb}"'
     print(f'  [{label}]')
     print(f'    Input  : "{s}"')
     print(f'    FFT    : {acc_fft*100:5.1f}%  {ok_fft}')
@@ -28,18 +26,20 @@ def run_test(label, s):
     os.remove(TMP)
     return acc_fft, acc_fb
 
+
 tests = [
-    ("lowercase short",      "hello"),
-    ("uppercase short",      "HELLO"),
-    ("mixed case",           "HeLLo"),
-    ("with space",           "hi mom"),
-    ("mixed+space",          "Hello World"),
-    ("full alphabet lower",  "abcdefghijklmnopqrstuvwxyz"),
-    ("full alphabet upper",  "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-    ("competition short",    "DSP"),
-    ("competition long",     "Signal Processing"),
-    ("all chars with 4kHz",  "cfilorux"),   # chars whose high_f = 4000 Hz
+    ("lowercase short", "hello"),
+    ("uppercase short", "HELLO"),
+    ("mixed case", "HeLLo"),
+    ("with space", "hi mom"),
+    ("mixed+space", "Hello World"),
+    ("full alphabet lower", "abcdefghijklmnopqrstuvwxyz"),
+    ("full alphabet upper", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+    ("competition short", "DSP"),
+    ("competition long", "Signal Processing"),
+    ("all chars with 4kHz", "cfilorux"),  # chars whose high_f = 4000 Hz
 ]
+
 
 print("=" * 60)
 print("DSP Project - Automated Test Suite  |  BZU Summer 2026")
