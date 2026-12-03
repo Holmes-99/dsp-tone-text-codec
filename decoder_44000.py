@@ -65,7 +65,14 @@ def detect_tone_ms(data: np.ndarray, rate: int) -> int:
     return 40  # fallback
 
 
-def fft_decode_segment(segment: np.ndarray, rate: int) -> str:
+def pick_char(scores: dict) -> str:
+    best_low = max(LOW_FREQS, key=lambda f: scores[f])
+    best_mid = max(MID_FREQS, key=lambda f: scores[f])
+    best_high = max(HIGH_FREQS, key=lambda f: scores[f])
+    return FREQ_TO_CHAR.get((best_low, best_mid, best_high), '?')
+
+
+def fft_scores(segment: np.ndarray, rate: int) -> dict:
     N = len(segment)
     spec = np.abs(np.fft.rfft(segment, n=N))
     freqs = np.fft.rfftfreq(N, d=1.0/rate)
@@ -74,12 +81,11 @@ def fft_decode_segment(segment: np.ndarray, rate: int) -> str:
         idx = np.argmin(np.abs(freqs - f))
         return float(spec[idx])
 
-    scores = {f: mag_at(f) for f in ALL_FREQS}
-    best_low = max(LOW_FREQS, key=lambda f: scores[f])
-    best_mid = max(MID_FREQS, key=lambda f: scores[f])
-    best_high = max(HIGH_FREQS, key=lambda f: scores[f])
+    return {f: mag_at(f) for f in ALL_FREQS}
 
-    return FREQ_TO_CHAR.get((best_low, best_mid, best_high), '?')
+
+def fft_decode_segment(segment: np.ndarray, rate: int) -> str:
+    return pick_char(fft_scores(segment, rate))
 
 
 # pole-zero resonator; needs the 1st-order variant at Nyquist since the
@@ -102,17 +108,24 @@ def design_resonator(target_f: float, fs: int, r: float = 0.985):
     return b * K, a
 
 
-def filter_bank_decode_segment(segment: np.ndarray, bank: dict) -> str:
+def filter_bank_scores(segment: np.ndarray, bank: dict) -> dict:
     energies = {}
     for f, (b, a) in bank.items():
         out = signal.lfilter(b, a, segment)
         energies[f] = float(np.sum(out ** 2))
+    return energies
 
-    best_low = max(LOW_FREQS, key=lambda f: energies[f])
-    best_mid = max(MID_FREQS, key=lambda f: energies[f])
-    best_high = max(HIGH_FREQS, key=lambda f: energies[f])
 
-    return FREQ_TO_CHAR.get((best_low, best_mid, best_high), '?')
+def filter_bank_decode_segment(segment: np.ndarray, bank: dict) -> str:
+    return pick_char(filter_bank_scores(segment, bank))
+
+
+# with only two methods a vote can't break a disagreement, so fuse their
+# normalised scores instead (same approach as combined_decode in decoder.py)
+def combined_scores(fft_s: dict, fb_s: dict) -> dict:
+    fft_max = max(fft_s.values()) or 1.0
+    fb_max = max(fb_s.values()) or 1.0
+    return {f: 0.5 * fft_s[f] / fft_max + 0.5 * fb_s[f] / fb_max for f in ALL_FREQS}
 
 
 def decode_file(wav_path: str) -> dict:
@@ -126,20 +139,23 @@ def decode_file(wav_path: str) -> dict:
     thresh = 0.10 * max_e
     active_idx = [i for i, e in enumerate(energies) if e > thresh]
 
-    # build the filter bank once at native rate
-    bank = {f: design_resonator(float(f), rate) for f in ALL_FREQS}
+    # build the filter bank once at native rate; scale r so each resonator keeps
+    # the same bandwidth in Hz as r = 0.985 gives at 8 kHz (otherwise ~5x wider at 44 kHz)
+    r = 1 - (1 - 0.985) * 8000 / rate
+    bank = {f: design_resonator(float(f), rate, r) for f in ALL_FREQS}
 
-    fft_chars, fb_chars = [], []
+    fft_chars, fb_chars, combined_chars = [], [], []
     for idx in active_idx:
         seg = data[idx*seg_len:(idx+1)*seg_len]
-        fft_chars.append(fft_decode_segment(seg, rate))
-        fb_chars.append(filter_bank_decode_segment(seg, bank))
+        fft_s = fft_scores(seg, rate)
+        fb_s = filter_bank_scores(seg, bank)
+        fft_chars.append(pick_char(fft_s))
+        fb_chars.append(pick_char(fb_s))
+        combined_chars.append(pick_char(combined_scores(fft_s, fb_s)))
 
     fft_str = ''.join(fft_chars)
     fb_str = ''.join(fb_chars)
-
-    # majority vote (fft wins on tie)
-    voted_str = ''.join(a for a, b in zip(fft_str, fb_str))
+    combined_str = ''.join(combined_chars)
 
     return {
         "file": wav_path,
@@ -148,7 +164,7 @@ def decode_file(wav_path: str) -> dict:
         "n_chars": len(active_idx),
         "fft": fft_str,
         "filter": fb_str,
-        "voted": voted_str,
+        "combined": combined_str,
     }
 
 
@@ -189,7 +205,7 @@ def main():
         print(f"Rate    : {r['rate']} Hz  |  Tone: {r['tone_ms']} ms  |  Chars: {r['n_chars']}")
         print(f"FFT     : {r['fft']}")
         print(f"Filter  : {r['filter']}")
-        print(f"Result  : {r['voted']}")
+        print(f"Result  : {r['combined']}")
 
     print("\nDone!")
 

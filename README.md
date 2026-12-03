@@ -68,7 +68,9 @@ python noise_robustness_test.py   # accuracy vs. SNR sweep
 [`decoder_44000.py`](decoder_44000.py) decodes the competition recordings,
 which use a different frequency set (low 400/600/800, mid 1000/1200/1500,
 high 2000/3000/4000 Hz) at their native 44 kHz rate, without resampling. It detects whether
-tones are 20 ms or 40 ms long and skips the silent gaps between characters.
+tones are 20 ms or 40 ms long and skips the silent gaps between characters. Each tone is
+decoded with FFT and with a resonator bank (pole radius scaled to the
+sample rate), and the final result fuses both methods' scores.
 
 ```bash
 python decoder_44000.py test3.wav    # -> "you pass the challenge"
