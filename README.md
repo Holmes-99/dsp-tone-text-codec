@@ -103,3 +103,7 @@ python decoder_44000.py test3.wav    # -> "you pass the challenge"
 | `noise_robustness_test.py` | AWGN accuracy sweep |
 | `make_figures.py` | Generates the README figures from the encoder and decoder code |
 | `test3.wav` | Sample competition recording (44 kHz, 20 ms tones) |
+
+## License
+
+Released under the [MIT License](LICENSE).
