@@ -6,7 +6,8 @@ resonator filters.
 
 ![Waveform and spectrogram of "Hello DSP"](docs/hero_waveform_spectrogram.png)
 
-Course project for Digital Signal Processing, Birzeit University, Summer 2026.
+Course project for Digital Signal Processing, Birzeit University, Summer 2026,
+by Shatha Abualrob and Lara Daifallah.
 
 ## How it works
 
@@ -103,6 +104,11 @@ python decoder_44000.py test3.wav    # -> "you pass the challenge"
 | `noise_robustness_test.py` | AWGN accuracy sweep |
 | `make_figures.py` | Generates the README figures from the encoder and decoder code |
 | `test3.wav` | Sample competition recording (44 kHz, 20 ms tones) |
+
+## Authors
+
+- **Shatha Abualrob**: [@Holmes-99](https://github.com/Holmes-99)
+- **Lara Daifallah**: [@LaraDaifallah](https://github.com/LaraDaifallah)
 
 ## License
 
