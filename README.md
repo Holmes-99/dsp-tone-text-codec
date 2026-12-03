@@ -106,4 +106,5 @@ python decoder_44000.py test3.wav    # -> "you pass the challenge"
 
 ## License
 
-Released under the [MIT License](LICENSE).
+- **Code**: [MIT License](LICENSE)
+- **Report and figures** (`DSP_Report_v2.pdf`, `docs/`): [CC BY 4.0](docs/LICENSE)
