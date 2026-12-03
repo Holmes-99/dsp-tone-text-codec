@@ -4,6 +4,8 @@ Encode English text as multi-tone audio and decode it back, using two
 independent DSP methods: an FFT spectrum detector and a bank of IIR
 resonator filters.
 
+![Waveform and spectrogram of "Hello DSP"](docs/hero_waveform_spectrogram.png)
+
 Course project for Digital Signal Processing, Birzeit University, Summer 2026.
 
 ## How it works
@@ -19,11 +21,18 @@ Every character is sent as a **40 ms tone burst** sampled at **8 kHz**
 | Case      | 100 / 200        | lowercase / uppercase |
 
 3 × 3 × 3 = 27 combinations cover `a`–`z` plus space. The full map is in
-[`encoding_table.py`](encoding_table.py).
+[`encoding_table.py`](encoding_table.py):
+
+![Code book: tone triple for each character](docs/codebook.png)
 
 Cosines are used rather than sines because 4000 Hz is exactly the Nyquist
 frequency at 8 kHz: `sin(π·n)` is zero at every sample, while `cos(π·n)`
 alternates ±1 and survives sampling.
+
+Here is a single character built up from its four tones, and the spectrum
+the decoder sees:
+
+![Anatomy of the letter H](docs/character_anatomy.png)
 
 ### Decoders
 
@@ -38,11 +47,15 @@ alternates ±1 and survives sampling.
 3. **Combined**: averages the normalised scores of both methods, since
    they make different mistakes at low SNR.
 
+![Frequency response of the resonator filter bank](docs/filter_bank_response.png)
+
 ## Results
 
 Both decoders reach 100% on clean round-trip tests (`test_system.py`).
 Under additive white Gaussian noise all three methods stay error-free down
-to about −5 dB SNR:
+to about −5 dB SNR. Below that the tone peaks sink into the noise floor:
+
+![One character at increasing noise levels](docs/noise_effect.png)
 
 ![Decoding accuracy vs. SNR](docs/accuracy_vs_snr.png)
 
@@ -59,9 +72,11 @@ python decoder.py encoded_hi.wav  # decode one file with FFT and filter bank
 python decoder.py my_wavs/        # batch-decode every .wav in a folder -> batch_results.csv
 python test_system.py             # round-trip accuracy tests
 python noise_robustness_test.py   # accuracy vs. SNR sweep
+python make_figures.py            # regenerate the figures in docs/
 ```
 
 `sounddevice` is optional; without it the encoder only writes the WAV file.
+`matplotlib` is only needed for `make_figures.py`.
 
 ### Competition decoder
 
@@ -86,4 +101,5 @@ python decoder_44000.py test3.wav    # -> "you pass the challenge"
 | `decoder_44000.py` | Decoder for the 44 kHz competition files |
 | `test_system.py` | Round-trip test suite |
 | `noise_robustness_test.py` | AWGN accuracy sweep |
+| `make_figures.py` | Generates the README figures from the encoder and decoder code |
 | `test3.wav` | Sample competition recording (44 kHz, 20 ms tones) |
